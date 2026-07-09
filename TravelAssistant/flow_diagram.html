@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Travel Assistant — Request Flow</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      padding: 40px 24px 80px;
+      min-height: 100vh;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-bottom: 48px;
+    }
+
+    /* ── legend ── */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+    .legend-dot {
+      width: 12px; height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* ── main canvas ── */
+    .canvas {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+
+    /* ── layer label ── */
+    .layer-row {
+      display: flex;
+      width: 100%;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 0;
+    }
+    .layer-label {
+      width: 90px;
+      flex-shrink: 0;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #475569;
+      padding-top: 14px;
+      text-align: right;
+    }
+    .layer-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── node boxes ── */
+    .node {
+      border-radius: 10px;
+      padding: 12px 20px;
+      text-align: center;
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+    }
+    .node-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+    .node-sub {
+      font-size: 0.75rem;
+      opacity: 0.7;
+      line-height: 1.4;
+    }
+    .node-tag {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-top: 5px;
+    }
+
+    /* colour themes */
+    .c-client   { background: #1e293b; border: 1px solid #334155; }
+    .c-api      { background: #1a2340; border: 1px solid #2d4a8a; }
+    .c-graph    { background: #1a2535; border: 1px solid #1d4ed8; }
+    .c-claude   { background: #1f1a2e; border: 1px solid #7c3aed; }
+    .c-decision { background: #1c2318; border: 1px solid #16a34a; }
+    .c-clarify  { background: #1f1810; border: 1px solid #b45309; }
+    .c-weather  { background: #0f1e2e; border: 1px solid #0284c7; }
+    .c-response { background: #0f1a1f; border: 1px solid #0891b2; }
+
+    .tag-api      { background: #1e3a8a; color: #93c5fd; }
+    .tag-langgraph{ background: #1e3a8a; color: #a5f3fc; }
+    .tag-claude   { background: #4c1d95; color: #c4b5fd; }
+    .tag-http     { background: #14532d; color: #86efac; }
+    .tag-ext      { background: #0c4a6e; color: #7dd3fc; }
+
+    /* ── arrows ── */
+    .arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 32px;
+      justify-content: center;
+      position: relative;
+    }
+    .arrow-line {
+      width: 2px;
+      flex: 1;
+      background: #334155;
+    }
+    .arrow-head {
+      width: 0; height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 8px solid #334155;
+    }
+    .arrow-label {
+      position: absolute;
+      left: calc(50% + 10px);
+      font-size: 0.68rem;
+      color: #64748b;
+      white-space: nowrap;
+    }
+
+    /* ── decision diamond ── */
+    .diamond-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 560px;
+    }
+    .diamond {
+      width: 200px;
+      height: 60px;
+      background: #1c2318;
+      border: 1px solid #16a34a;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #86efac;
+      clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+      transform: scaleX(1.5);
+    }
+    .diamond-inner {
+      transform: scaleX(0.667);
+      padding: 0 20px;
+    }
+
+    /* ── branch section ── */
+    .branch-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      width: 100%;
+      max-width: 880px;
+      gap: 0;
+      position: relative;
+    }
+    .branch-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+    .branch-label {
+      font-size: 0.68rem;
+      color: #64748b;
+      margin-bottom: 4px;
+      font-style: italic;
+    }
+    .branch-node {
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: center;
+      width: 90%;
+    }
+    .branch-node .node-title { font-size: 0.8rem; }
+    .branch-node .node-sub   { font-size: 0.7rem; }
+
+    .horizontal-line {
+      width: 100%;
+      height: 2px;
+      background: #1e3a5f;
+      position: relative;
+    }
+    .h-arrow {
+      width: 0; height: 0;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+    }
+    .h-arrow-right { border-left:  7px solid #334155; }
+    .h-arrow-left  { border-right: 7px solid #334155; }
+
+    /* ── parallel nodes ── */
+    .parallel-row {
+      display: flex;
+      width: 100%;
+      max-width: 840px;
+      gap: 16px;
+      justify-content: center;
+    }
+    .parallel-node {
+      flex: 1;
+      border-radius: 10px;
+      padding: 12px 16px;
+      text-align: center;
+      max-width: 260px;
+    }
+
+    /* ── state box ── */
+    .state-box {
+      background: #0f172a;
+      border: 1px dashed #334155;
+      border-radius: 10px;
+      padding: 12px 20px;
+      width: 100%;
+      max-width: 560px;
+    }
+    .state-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+    .state-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .state-field {
+      font-size: 0.7rem;
+      font-family: "SF Mono", Menlo, monospace;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      padding: 2px 8px;
+      color: #94a3b8;
+    }
+    .state-field.filled { color: #67e8f9; border-color: #0e7490; }
+
+    /* ── section header ── */
+    .section-header {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #475569;
+      border-bottom: 1px solid #1e293b;
+      width: 100%;
+      max-width: 560px;
+      padding-bottom: 4px;
+      margin-bottom: 16px;
+    }
+
+    .spacer { height: 8px; }
+    .spacer-lg { height: 20px; }
+
+    /* clarify path aside */
+    .clarify-aside {
+      position: relative;
+      width: 100%;
+      max-width: 880px;
+    }
+    .clarify-float {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .clarify-float .node { max-width: 220px; }
+
+    /* ── footer note ── */
+    .note {
+      max-width: 680px;
+      margin: 48px auto 0;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      line-height: 1.6;
+    }
+    .note strong { color: #e2e8f0; }
+    .note code {
+      font-family: "SF Mono", Menlo, monospace;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Travel Assistant — Request Flow</h1>
+<p class="subtitle">From user message to full travel plan</p>
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#334155"></div> Client / HTTP</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#2d4a8a"></div> FastAPI</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#1d4ed8"></div> LangGraph node</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#7c3aed"></div> Claude (Anthropic)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#0284c7"></div> External API</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#b45309"></div> Clarification path</div>
+</div>
+
+<div class="canvas">
+
+  <!-- ══════════════════════════════════════
+       1. USER INPUT
+  ══════════════════════════════════════ -->
+  <div class="node c-client" style="max-width:480px">
+    <div class="node-title">User Request</div>
+    <div class="node-sub">"I want to visit Tokyo for 7 days starting next Monday"</div>
+    <span class="node-tag tag-http">POST /api/travel/plan</span>
+  </div>
+
+  <div class="arrow" style="height:28px">
+    <div class="arrow-line"></div>
+    <div class="arrow-head"></div>
+    <span class="arrow-label">TravelRequest { message, num_days? }</span>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       2. FASTAPI LAYER
+  ══════════════════════════════════════ -->
+  <div class="node c-api" style="max-width:480px">
+    <div class="node-title">api/routes.py</div>
+    <div class="node-sub">Validates request, builds initial <code style="font-size:0.72rem;background:#0f172a;padding:1px 5px;border-radius:3px;border:1px solid #1e3a8a">TravelState</code> dict, calls <code style="font-size:0.72rem;background:#0f172a;padding:1px 5px;border-radius:3px;border:1px solid #1e3a8a">travel_graph.ainvoke()</code></div>
+    <span class="node-tag tag-api">FastAPI</span>
+  </div>
+
+  <div class="arrow" style="height:28px">
+    <div class="arrow-line"></div>
+    <div class="arrow-head"></div>
+    <span class="arrow-label">initial TravelState</span>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       3. LANGGRAPH — EXTRACT
+  ══════════════════════════════════════ -->
+  <div class="section-header">LangGraph — agents/orchestrator.py</div>
+
+  <div class="node c-claude" style="max-width:480px">
+    <div class="node-title">Node: extract_info</div>
+    <div class="node-sub">Sends user message to Claude.<br>Extracts <strong>destination</strong>, <strong>num_days</strong>, <strong>travel_start_date</strong> as JSON.</div>
+    <span class="node-tag tag-claude">Claude claude-opus-4-8 · adaptive thinking</span>
+  </div>
+
+  <!-- TravelState mid-point -->
+  <div class="arrow" style="height:20px"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+  <div class="state-box">
+    <div class="state-title">TravelState after extraction</div>
+    <div class="state-fields">
+      <span class="state-field filled">destination: "Tokyo"</span>
+      <span class="state-field filled">num_days: 7</span>
+      <span class="state-field filled">travel_start_date: "2025-07-14"</span>
+      <span class="state-field">weather_data: null</span>
+      <span class="state-field">clothing_suggestions: null</span>
+      <span class="state-field">itinerary: null</span>
+    </div>
+  </div>
+
+  <div class="arrow" style="height:28px">
+    <div class="arrow-line"></div>
+    <div class="arrow-head"></div>
+    <span class="arrow-label">route_after_extraction()</span>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       4. ROUTING DECISION
+  ══════════════════════════════════════ -->
+  <div class="diamond-wrap">
+    <div class="diamond"><div class="diamond-inner">All info present?</div></div>
+  </div>
+
+  <div class="spacer-lg"></div>
+
+  <!-- Branch row -->
+  <div style="width:100%;max-width:880px;position:relative">
+
+    <!-- Clarification branches (left + right) -->
+    <div style="display:flex;width:100%;gap:16px;align-items:flex-start">
+
+      <!-- Left branch: no destination -->
+      <div class="branch-col">
+        <div class="branch-label">no destination</div>
+        <div class="arrow" style="height:20px"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+        <div class="branch-node node c-clarify">
+          <div class="node-title">ask_destination</div>
+          <div class="node-sub">"Where would you like to travel?"</div>
+        </div>
+        <div class="arrow" style="height:20px"><div class="arrow-line" style="background:#b45309"></div><div class="arrow-head" style="border-top-color:#b45309"></div></div>
+        <div class="branch-node node" style="background:#1c1008;border:1px solid #92400e">
+          <div class="node-title" style="color:#fbbf24">needs_clarification: true</div>
+          <div class="node-sub">Return early → user re-submits</div>
+        </div>
+      </div>
+
+      <!-- Centre: happy path -->
+      <div class="branch-col" style="flex:1.4">
+        <div class="branch-label" style="color:#86efac">all info present</div>
+        <div class="arrow" style="height:20px"><div class="arrow-line" style="background:#16a34a"></div><div class="arrow-head" style="border-top-color:#16a34a"></div></div>
+
+        <!-- fetch_weather -->
+        <div class="node c-weather" style="width:90%">
+          <div class="node-title">Node: fetch_weather</div>
+          <div class="node-sub">
+            Resolves start date → calls <code style="font-size:0.7rem;background:#0c2a40;padding:1px 4px;border-radius:3px">weather_service.py</code><br>
+            <strong style="color:#7dd3fc">①</strong> Geocoding API — city → lat/lon<br>
+            <strong style="color:#7dd3fc">②</strong> Forecast API — daily weather for travel dates
+          </div>
+          <span class="node-tag tag-ext">Open-Meteo (free · no key)</span>
+        </div>
+
+        <div class="arrow" style="height:22px"><div class="arrow-line"></div><div class="arrow-head"></div><span class="arrow-label">weather_data [ {date, temp_min, temp_max, precipitation_mm, description} ]</span></div>
+
+        <!-- suggest_clothing -->
+        <div class="node c-claude" style="width:90%">
+          <div class="node-title">Node: suggest_clothing</div>
+          <div class="node-sub">Sends destination + weather forecast to Claude.<br>Receives a JSON array of packing items.</div>
+          <span class="node-tag tag-claude">Claude claude-opus-4-8 · adaptive thinking</span>
+        </div>
+
+        <div class="arrow" style="height:22px"><div class="arrow-line"></div><div class="arrow-head"></div><span class="arrow-label">clothing_suggestions ["Light jacket", "Umbrella", …]</span></div>
+
+        <!-- generate_itinerary -->
+        <div class="node c-claude" style="width:90%">
+          <div class="node-title">Node: generate_itinerary</div>
+          <div class="node-sub">Sends destination + days + weather to Claude.<br>Returns markdown with morning / afternoon / evening activities,<br>outdoor plans on clear days, indoor on rainy days.</div>
+          <span class="node-tag tag-claude">Claude claude-opus-4-8 · adaptive thinking · 4096 tokens</span>
+        </div>
+
+        <div class="arrow" style="height:20px"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      </div>
+
+      <!-- Right branch: no num_days -->
+      <div class="branch-col">
+        <div class="branch-label">no num_days</div>
+        <div class="arrow" style="height:20px"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+        <div class="branch-node node c-clarify">
+          <div class="node-title">ask_num_days</div>
+          <div class="node-sub">"How many days are you staying in Tokyo?"</div>
+        </div>
+        <div class="arrow" style="height:20px"><div class="arrow-line" style="background:#b45309"></div><div class="arrow-head" style="border-top-color:#b45309"></div></div>
+        <div class="branch-node node" style="background:#1c1008;border:1px solid #92400e">
+          <div class="node-title" style="color:#fbbf24">needs_clarification: true</div>
+          <div class="node-sub">Return early → user re-submits</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="spacer-lg"></div>
+
+  <!-- ══════════════════════════════════════
+       5. COMPLETE STATE
+  ══════════════════════════════════════ -->
+  <div class="state-box">
+    <div class="state-title">TravelState — fully populated</div>
+    <div class="state-fields">
+      <span class="state-field filled">destination: "Tokyo"</span>
+      <span class="state-field filled">num_days: 7</span>
+      <span class="state-field filled">travel_start_date: "2025-07-14"</span>
+      <span class="state-field filled">weather_data: [ … 7 days … ]</span>
+      <span class="state-field filled">clothing_suggestions: [ … ]</span>
+      <span class="state-field filled">itinerary: "Day 1 — …"</span>
+      <span class="state-field filled">needs_clarification: false</span>
+    </div>
+  </div>
+
+  <div class="arrow" style="height:28px">
+    <div class="arrow-line"></div>
+    <div class="arrow-head"></div>
+    <span class="arrow-label">graph returns to routes.py</span>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       6. API RESPONSE
+  ══════════════════════════════════════ -->
+  <div class="node c-api" style="max-width:480px">
+    <div class="node-title">api/routes.py — build response</div>
+    <div class="node-sub">Constructs <code style="font-size:0.72rem;background:#0f172a;padding:1px 5px;border-radius:3px;border:1px solid #1e3a8a">TravelAssistantResponse</code> from final state.<br>Converts raw weather dicts → <code style="font-size:0.72rem;background:#0f172a;padding:1px 5px;border-radius:3px;border:1px solid #1e3a8a">DailyWeather</code> Pydantic objects.</div>
+    <span class="node-tag tag-api">FastAPI</span>
+  </div>
+
+  <div class="arrow" style="height:28px">
+    <div class="arrow-line"></div>
+    <div class="arrow-head"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       7. FINAL RESPONSE
+  ══════════════════════════════════════ -->
+  <div class="node c-response" style="max-width:560px">
+    <div class="node-title">JSON Response</div>
+    <div style="text-align:left;margin-top:8px;font-size:0.75rem;font-family:'SF Mono',Menlo,monospace;line-height:1.8;color:#94a3b8">
+      <span style="color:#64748b">{</span><br>
+      &nbsp;&nbsp;<span style="color:#67e8f9">"destination"</span>: <span style="color:#86efac">"Tokyo"</span>,<br>
+      &nbsp;&nbsp;<span style="color:#67e8f9">"num_days"</span>: <span style="color:#fbbf24">7</span>,<br>
+      &nbsp;&nbsp;<span style="color:#67e8f9">"weather_forecast"</span>: <span style="color:#64748b">[ { date, temp_min, temp_max, precipitation_mm, description }, … ]</span>,<br>
+      &nbsp;&nbsp;<span style="color:#67e8f9">"clothing_suggestions"</span>: <span style="color:#64748b">[ "Light jacket", "Umbrella", … ]</span>,<br>
+      &nbsp;&nbsp;<span style="color:#67e8f9">"itinerary"</span>: <span style="color:#86efac">"**Day 1 — 2025-07-14** …"</span><br>
+      <span style="color:#64748b">}</span>
+    </div>
+    <span class="node-tag tag-http">200 OK</span>
+  </div>
+
+</div><!-- /canvas -->
+
+<!-- Notes -->
+<div class="note">
+  <strong>Clarification loop:</strong> When <code>needs_clarification: true</code>, the API returns early with only a <code>clarification_question</code> string. The client should display it to the user and re-submit the original request with the answer added to <code>message</code>, or pass <code>num_days</code> explicitly.<br><br>
+  <strong>num_days_override:</strong> If the <code>num_days</code> field is set in the HTTP request body, it takes priority over whatever Claude extracts from the message — useful for UI components with a separate "days" picker.<br><br>
+  <strong>Date resolution:</strong> If no start date is mentioned (or the parsed date is in the past), the orchestrator defaults to <em>today + 7 days</em>. Open-Meteo supports up to <strong>16 days</strong> of forecast.
+</div>
+
+</body>
+</html>

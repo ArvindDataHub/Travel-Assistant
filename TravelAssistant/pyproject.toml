@@ -1,0 +1,14 @@
+[project]
+name = "travelassistant"
+version = "0.1.0"
+description = "Multi-agent AI travel assistant powered by Claude and LangGraph"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.139.0",
+    "langgraph>=1.2.8",
+    "uvicorn>=0.50.2",
+    "anthropic>=0.40.0",
+    "httpx>=0.27.0",
+    "python-dotenv>=1.0.0",
+]
